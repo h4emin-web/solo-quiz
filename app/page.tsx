@@ -1,65 +1,90 @@
-import Image from "next/image";
+"use client";
+
+import { useState } from "react";
+import GenderSelect from "@/components/GenderSelect";
+import QuizQuestion from "@/components/QuizQuestion";
+import ResultCard from "@/components/ResultCard";
+import { Gender, questions, calculateResult, Character } from "@/lib/characters";
+
+type Screen = "gender" | "quiz" | "result";
 
 export default function Home() {
+  const [screen, setScreen] = useState<Screen>("gender");
+  const [gender, setGender] = useState<Gender>("male");
+  const [answers, setAnswers] = useState<number[]>([]);
+  const [result, setResult] = useState<{
+    character: Character;
+    scores: Record<string, number>;
+  } | null>(null);
+
+  function handleGenderSelect(g: Gender) {
+    setGender(g);
+    setAnswers([]);
+    setScreen("quiz");
+  }
+
+  function handleAnswer(index: number) {
+    const newAnswers = [...answers, index];
+    setAnswers(newAnswers);
+
+    if (newAnswers.length === questions.length) {
+      const res = calculateResult(gender, newAnswers);
+      setResult(res);
+      setScreen("result");
+    }
+  }
+
+  function handleRetry() {
+    setAnswers([]);
+    setResult(null);
+    setScreen("gender");
+  }
+
+  const currentQuestion = screen === "quiz" ? questions[answers.length] : null;
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
+    <main
+      className="min-h-screen relative"
+      style={{
+        background: "linear-gradient(135deg, #fdf2f8 0%, #f5f3ff 50%, #eff6ff 100%)",
+      }}
+    >
+      {/* Decorative blobs */}
+      <div
+        className="fixed top-0 right-0 w-96 h-96 rounded-full opacity-20 pointer-events-none"
+        style={{
+          background: "radial-gradient(circle, #f9a8d4, transparent)",
+          transform: "translate(30%, -30%)",
+        }}
+      />
+      <div
+        className="fixed bottom-0 left-0 w-96 h-96 rounded-full opacity-20 pointer-events-none"
+        style={{
+          background: "radial-gradient(circle, #c4b5fd, transparent)",
+          transform: "translate(-30%, 30%)",
+        }}
+      />
+
+      {screen === "gender" && <GenderSelect onSelect={handleGenderSelect} />}
+
+      {screen === "quiz" && currentQuestion && (
+        <QuizQuestion
+          key={answers.length}
+          question={currentQuestion}
+          current={answers.length + 1}
+          total={questions.length}
+          onAnswer={handleAnswer}
         />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
-    </div>
+      )}
+
+      {screen === "result" && result && (
+        <ResultCard
+          character={result.character}
+          scores={result.scores}
+          gender={gender}
+          onRetry={handleRetry}
+        />
+      )}
+    </main>
   );
 }
